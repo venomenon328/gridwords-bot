@@ -26,6 +26,9 @@ public final class ShareHeaderParser {
                     + "(?<attempts>\\S+)\\h*/\\h*(?<maximum>\\S+)\\h*in\\h*(?<duration>\\S+)(?<trailing>.*)$");
     private static final Pattern DURATION_PATTERN = Pattern.compile(
             "^(?:(?<hours>\\d+):(?<clockMinutes>\\d{2})|(?<minutes>\\d+)):(?<seconds>\\d{2})$");
+    // Discord may expand the middle :MM: of H:MM:SS into a numeric custom emoji.
+    private static final Pattern DURATION_EMOJI_PATTERN = Pattern.compile(
+            "^(?<hours>\\d+)<a?:(?<minutes>\\d{2}):\\d{17,20}>(?<seconds>\\d{2})$");
     private static final Pattern STREAK_PATTERN = Pattern.compile("^🔥\\uFE0F?\\h*(?<value>\\d+)\\h*$", Pattern.UNICODE_CASE);
 
     private ShareHeaderParser() {
@@ -115,6 +118,10 @@ public final class ShareHeaderParser {
     }
 
     private static Optional<Duration> parseDuration(String token) {
+        Matcher emoji = DURATION_EMOJI_PATTERN.matcher(token);
+        if (emoji.matches()) {
+            token = emoji.group("hours") + ":" + emoji.group("minutes") + ":" + emoji.group("seconds");
+        }
         Matcher matcher = DURATION_PATTERN.matcher(token);
         if (!matcher.matches()) {
             return Optional.empty();

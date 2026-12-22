@@ -27,6 +27,19 @@ class GridWordsLongDurationShareParserTest {
     }
 
     @Test
+    void parsesUnsolvedShareWithNumericDiscordEmojiInDuration() {
+        String content = FixtureSupport.read("gridwords/unsolved/synthetic-unsolved-long-duration.txt")
+                .replace("7:38:28", "7<a:38:1234567890123456789>28");
+        ParseResult result = parse(content);
+
+        assertThat(result).isInstanceOf(ParseResult.Parsed.class);
+        ParseResult.Parsed parsed = (ParseResult.Parsed) result;
+        assertThat(parsed.result().outcome()).isEqualTo(new ShareOutcome.Unsolved(6));
+        assertThat(parsed.result().duration())
+                .isEqualTo(Duration.ofHours(7).plusMinutes(38).plusSeconds(28));
+    }
+
+    @Test
     void rejectsOutOfRangeMinutesInHourMinuteSecondDuration() {
         String content = FixtureSupport.read("gridwords/unsolved/synthetic-unsolved-long-duration.txt")
                 .replace("7:38:28", "7:60:28");

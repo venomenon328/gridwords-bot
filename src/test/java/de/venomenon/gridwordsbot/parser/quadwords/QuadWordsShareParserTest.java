@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class QuadWordsShareParserTest {
 
@@ -37,6 +38,33 @@ class QuadWordsShareParserTest {
         assertThat(parsed.result().duration()).isEqualTo(Duration.ofSeconds(258));
         assertThat(parsed.result().gridgamesStreak()).isEqualTo(OptionalInt.of(2));
         assertThat(parsed.result().board()).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"<a:31:1234567890123456789>", "<:31:1234567890123456789>"})
+    void parsesNumericDiscordEmojiInHourMinuteSecondDuration(String emoji) {
+        String content = FixtureSupport.read("quadwords/solved/synthetic-solved-numeric-duration-emoji.txt")
+                .replace("<a:31:1234567890123456789>", emoji);
+        ParseResult result = parser.parse(new ShareParseInput(content, List.of()));
+
+        assertThat(result).isInstanceOf(ParseResult.Parsed.class);
+        ParseResult.Parsed parsed = (ParseResult.Parsed) result;
+        assertThat(parsed.result().gameDate()).isEqualTo(LocalDate.of(2026, 12, 22));
+        assertThat(parsed.result().outcome()).isEqualTo(new ShareOutcome.Solved(8, 9));
+        assertThat(parsed.result().duration()).isEqualTo(Duration.ofHours(1).plusMinutes(31).plusSeconds(17));
+        assertThat(parsed.result().gridgamesStreak()).isEqualTo(OptionalInt.of(5));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "1<a:60:1234567890123456789>17", "1<a:31:1234567890123456789>60",
+            "1<a:clock:1234567890123456789>17", "1<a:3:1234567890123456789>17",
+            "1<a:31:not-an-id>17", "1<a:31:1234567890123456789>17extra"
+    })
+    void rejectsMalformedOrOutOfRangeNumericDurationEmoji(String duration) {
+        String content = FixtureSupport.read("quadwords/solved/synthetic-solved-numeric-duration-emoji.txt")
+                .replace("1<a:31:1234567890123456789>17", duration);
+        assertInvalid(new ShareParseInput(content, List.of()), ParseErrorCode.INVALID_DURATION);
     }
 
     @Test
